@@ -1,0 +1,57 @@
+# Render Blueprint for the NutriIndex backend.
+#
+# Usage:
+#   1. Push this repository to GitHub (see RENDER-DEPLOY.md).
+#   2. Render Dashboard -> New -> Blueprint -> select the repo.
+#   3. Render reads this file and creates the web service.
+#   4. Fill every `sync: false` value in the Render dashboard (these are secrets
+#      and are never committed). Copy them from backend/.env on your machine.
+#
+# Notes:
+#   - Do NOT commit backend/.env. The root .gitignore already excludes it.
+#   - Free instances sleep after ~15 min idle. The first request after sleep can
+#     take 30-60 s, which is longer than the app's 15 s wall. Use a paid instance
+#     or a keep-alive ping (see RENDER-DEPLOY.md) for reliable sign-up.
+services:
+  - type: web
+    name: nutriindex-backend
+    runtime: docker
+    plan: free
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile.render
+    healthCheckPath: /api/health/live
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: TRUST_PROXY
+        value: "1"
+      - key: ALLOW_ANON_AI
+        value: "false"
+      - key: QUOTA_TIMEZONE
+        value: Asia/Kolkata
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_ANON_KEY
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: ADMIN_TOKEN
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: NVIDIA_API_KEY
+        sync: false
+      - key: NVIDIA_BASE_URL
+        value: https://integrate.api.nvidia.com/v1
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: GOOGLE_PLAY_SERVICE_ACCOUNT_JSON
+        sync: false

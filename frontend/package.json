@@ -1,0 +1,35 @@
+{
+  "name": "nutri-index",
+  "version": "1.0.0",
+  "description": "Nutri Index - Smart Health & Nutrition App",
+  "scripts": {
+    "build": "mkdir www && copy index.html www\\",
+    "sync": "npx cap sync",
+    "android": "npm run build && npx cap add android && npx cap sync && npx cap open android",
+    "ios": "npm run build && npx cap add ios && npx cap sync && npx cap open ios",
+    "build:android": "cd android && gradlew.bat assembleDebug",
+    "build:ios": "npx cap open ios",
+    "set-backend": "node scripts/set-backend-url.js",
+    "verify:release": "node scripts/verify-release-config.js",
+    "test": "node --test tests/nia-schema.test.js"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.4.3",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/camera": "^8.2.2",
+    "@capacitor/cli": "8.4.3",
+    "@capacitor/core": "8.4.3",
+    "@capacitor/ios": "8.4.3",
+    "@capgo/capacitor-health": "^8.9.3"
+  },
+  "devDependencies": {
+    "@babel/cli": "^8.0.4",
+    "@babel/core": "^8.0.1",
+    "@babel/preset-react": "^8.0.1",
+    "typescript": "^7.0.2"
+  },
+  "main": "index.js",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}

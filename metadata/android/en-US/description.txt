@@ -1,0 +1,34 @@
+Nutri Index scans a product barcode or label photo and tells you what is actually inside it.
+
+Point your camera at any packaged food and Nutri Index returns a 0-100 nutrition score, a full ingredient breakdown, allergen flags matched to your personal health profile, and a short plain-language explanation of what each ingredient means for you.
+
+WHAT YOU GET
+
+- Nutrition Score. One number from 0 to 100 built from nutrition value, ingredient quality, processing level and your own health profile.
+- Ingredient Breakdown. Every ingredient listed in plain language, with additives, added sugar, sodium and ultra-processed markers called out.
+- Allergen Alerts. Set your allergens once and every scan warns you before you buy.
+- Health Modes. Gym, pregnancy and kids modes change what the app flags so the advice fits the situation.
+- Personal Alternatives. When a product scores badly, Nutri Index suggests better options in the same category.
+- NIA Assistant. Ask a question about a product or your diet and get an answer based on your own scan history and health profile.
+- Smart Ring Sync. Read steps, heart rate and sleep through Health Connect so your nutrition view includes your activity.
+
+HOW IT WORKS
+
+1. Open the scanner and point the camera at a barcode or a label.
+2. Nutri Index reads the product and scores it.
+3. Review the score, the ingredients and the alerts.
+4. Search for a better alternative if you want one.
+
+You can always type a product name or enter a barcode by hand instead of using the camera.
+
+SUBSCRIPTIONS
+
+Nutri Index is free to download with a limited daily allowance of scans and AI analyses. A Pro subscription removes those limits and unlocks alternatives, health modes and ring sync. Payment is charged to your Google Play account at confirmation of purchase. Subscription renews automatically unless auto-renew is turned off at least 24 hours before the end of the current period. Your account is charged for renewal within 24 hours before the end of the current period. Manage or cancel your subscription in Google Play (Payments and subscriptions). Terms of use (https://msgid-kay-filling-processes.trycloudflare.com/terms) and the privacy policy (https://msgid-kay-filling-processes.trycloudflare.com/privacy-policy) are published online.
+
+NOT MEDICAL ADVICE
+
+Nutri Index is an informational tool. It does not diagnose, treat or advise on any medical condition. Always check the physical product label and talk to your healthcare provider about dietary decisions.
+
+SUPPORT
+
+Email wecare@nutriindex.app and we reply within two working days.

@@ -1,0 +1,1 @@
+Scan any barcode and see a 0-100 nutrition score, ingredient breakdown and allergen alerts in seconds.

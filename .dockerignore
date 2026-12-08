@@ -1,0 +1,28 @@
+# Keep the Render/Docker build context small and free of secrets.
+# Only backend/ is used by backend/Dockerfile.
+.git
+.gitignore
+.dockerignore
+
+# Local secrets must never enter the image context
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Dependencies and build output
+**/node_modules
+**/build
+**/.gradle
+**/dist
+
+# Not needed by the backend image
+frontend
+docs
+metadata
+scripts
+*.apk
+*.aab
+*.jks
+*.keystore
+**/keystore.properties

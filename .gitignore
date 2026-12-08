@@ -1,0 +1,52 @@
+# Secrets & local env — NEVER commit
+.env
+.env.*
+!.env.example
+
+# Dependencies / build output
+node_modules/
+dist/
+build/
+npm-debug.log*
+*.log
+*.log.err
+**/token.txt
+
+# Local data
+backend/backups/
+backend/_*.js
+
+# Android / Capacitor build artifacts
+frontend/android/app/build/
+frontend/android/build/
+frontend/android/.gradle/
+frontend/android/local.properties
+frontend/android/capacitor-cordova-android-plugins/build/
+frontend/node_modules/
+*.apk
+*.aab
+
+# Android signing material - NEVER commit
+frontend/android/keystore.properties
+*.jks
+*.keystore
+**/keystore.properties
+
+# Nested repository metadata (kept on disk, not committed in root repo)
+backend/.git/
+
+# OS noise
+Thumbs.db
+.DS_Store
+
+# v78.120: transient auth-test request/response bodies and ad-hoc probe scripts
+# (contain test-account credentials / bearer tokens - never commit)
+build/*.json
+build/*.resp
+build/test-account.txt
+build/jwt-audit.js
+build/probe-token.js
+build/secret-scan.js
+build/route-scan.js
+# Local QA evidence (screenshots, uiautomator dumps)
+.qa/

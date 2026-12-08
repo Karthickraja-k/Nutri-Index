@@ -1,0 +1,1 @@
+nutrition,barcode,ingredients,health,diet,label,allergen,additives,wellness,calories

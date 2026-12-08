@@ -1,0 +1,24 @@
+node_modules/
+.env
+server/.env
+*.log
+.DS_Store
+Thumbs.db
+*.keystore
+*.jks
+signing-password.txt
+*.apk
+*.aab
+*.idsig
+build/
+android/app/build/
+android/.gradle/
+android/build/
+
+android/keystore.properties
+*.keystore
+
+
+
+# backups contain user data + password hashes - never commit
+server/backups/

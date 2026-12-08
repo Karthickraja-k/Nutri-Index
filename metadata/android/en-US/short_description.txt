@@ -1,0 +1,1 @@
+Scan food, get a 0-100 score, ingredients and allergen alerts.

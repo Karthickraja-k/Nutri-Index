@@ -1,0 +1,18 @@
+# Never ship secrets, local data, or dev leftovers into the image
+.env
+.env.*
+!.env.example
+node_modules
+npm-debug.log*
+*.log
+backups
+migrations
+test
+_reset-quota-test.js
+_reset-quota-today.js
+_tmp-check.js
+.git
+.gitignore
+schema.sql
+Dockerfile
+.dockerignore
