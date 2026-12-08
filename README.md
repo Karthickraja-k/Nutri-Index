@@ -10,15 +10,22 @@ This directory is the store-ready working copy. The original audit tree
 
 | Item | Value |
 |---|---|
-| Version | 78.134 (versionCode 163) |
-| APK | `D:\NutriIndex APK Latest\NutriIndex-v78.134-StoreReady-release.apk` |
-| APK SHA-256 | `482F51271CD9CDDB19DB87C2FC4837CD1B63BA9D5F616A20C4600C8F30B3F79E` |
-| AAB (Play upload) | `D:\NutriIndex APK Latest\NutriIndex-v78.134-StoreReady-release.aab` |
-| AAB SHA-256 | `842C9FADFD6B36A52FA59D62D1CBCD126888266EF9827378A7368BCB963A4CC8` |
+| Version | 78.148 (versionCode 177) |
+| APK (QA build) | `D:\NutriIndex APK Latest\INSTALL-THIS-NutriIndex-v78.148-QA.apk` |
+| APK SHA-256 | `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` |
+| AAB (Play upload) | `D:\NutriIndex APK Latest\QA\v78.148\NutriIndex-v78.148.aab` |
+| AAB SHA-256 | `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` |
 | targetSdk | 36 (minSdk 26) |
-| Auth checklist | 9 / 9 PASS - see `CHECKLIST.md` |
+| Auth checklist | 9 / 9 PASS - see `CHECKLIST.md` section 20 for the v78.148 device evidence |
 
-v78.134 removes the last shipped copy of the placeholder catalog (`dmart-products.json`, 3.04 MB, 9,106 rows) and two unreferenced synthetic seed files (`initial-products.json`, `initial-barcodes.json`) from the APK. The extracted APK now contains no catalog seed data. APK 5,060,792 bytes; AAB 5,844,050 bytes.
+v78.148 (built 2026-12-08) fixes form validation, guarantees signup never auto-logs-in,
+and purges the admin token on logout. APK 5,076,608 bytes; AAB 5,851,595 bytes.
+This QA APK is baked to a temporary tunnel backend, so it is a test build, not a
+Play submission build. See `NUTRIINDEX_ACCEPTANCE_CHECKLIST.md` for the per-item verdict.
+
+Historical: v78.134 removed the last shipped copy of the placeholder catalog
+(`dmart-products.json`, 3.04 MB, 9,106 rows) and two unreferenced synthetic seed files
+(`initial-products.json`, `initial-barcodes.json`) from the APK.
 
 ## Project layout
 

@@ -1,20 +1,20 @@
-# NutriIndex — Release Checklist (v78.134)
+# NutriIndex — Release Checklist (current build: v78.148)
 
 **App:** Nutri Index (`com.nutriindex.app`)
-**Build under test:** `NutriIndex-v78.134-StoreReady-release.apk`
-**Version:** versionCode 163 / versionName 78.134 (targetSdk 36, minSdk 26)
-**APK SHA-256:** `482F51271CD9CDDB19DB87C2FC4837CD1B63BA9D5F616A20C4600C8F30B3F79E` (5,060,792 bytes)
-**AAB (Play upload) SHA-256:** `842C9FADFD6B36A52FA59D62D1CBCD126888266EF9827378A7368BCB963A4CC8` (5,844,050 bytes)
-**Embedded `assets/public/app.js` SHA-256:** `5E98D8B1C158CD00F262EA31320EE48024C57E54674694E6678DC5E2768E4C5C` (2,614,962 bytes — identical to source)
-**Embedded `assets/public/index.html` SHA-256:** `1AD5C6C1391C18979A59F32CD646046CFFB2D3FB4243C45C23131CF1F866F288` (63,298 bytes — identical to source)
-**Date:** 2026-12-05
+**Build under test:** `INSTALL-THIS-NutriIndex-v78.148-QA.apk` (`...\QA\v78.148\NutriIndex-v78.148.apk`)
+**Version:** versionCode 177 / versionName 78.148 (targetSdk 36, minSdk 26)
+**APK SHA-256:** `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` (5,076,608 bytes)
+**AAB (Play upload) SHA-256:** `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` (5,851,595 bytes)
+**Embedded `assets/public/app.js` SHA-256 (v78.134 build, historical):** `5E98D8B1C158CD00F262EA31320EE48024C57E54674694E6678DC5E2768E4C5C` (2,614,962 bytes — identical to source)
+**Embedded `assets/public/index.html` SHA-256 (v78.134 build, historical):** `1AD5C6C1391C18979A59F32CD646046CFFB2D3FB4243C45C23131CF1F866F288` (63,298 bytes — identical to source)
+**Date:** 2026-12-08 (v78.148 evidence in section 20; earlier sections retain v78.134 evidence)
 **Working copy:** `D:\NutriIndex-Project-StoreReady` (original `D:\NutriIndex-Project` untouched)
 
 **Status legend:** `PASS` = executed with evidence. `FAIL` = executed and failed. `BLOCKED` = cannot be verified without an external account/credential/console action. No untested item is marked PASS.
 
 ---
 
-## 0. What changed in v78.134 (this build)
+## 0. What changed in v78.134 (historical; current build is v78.148 — see section 20)
 
 | Fix | Why it mattered | Evidence |
 |-----|-----------------|----------|
@@ -975,7 +975,7 @@ Cleared in this pass: `BOTH-PLACEHOLDER`, `GOOGLE-MISSING-PRIVACY-POLICY`,
    `MIMO_API_KEY` is absent; the backend uses NVIDIA/Gemini/Groq.
 
 
-## 20. v78.148 (08-12-2026) � auth fixes verified on device
+## 20. v78.148 (08-12-2026) � auth fixes verified on device
 
 ### 20.1 Build
 
@@ -983,8 +983,8 @@ Cleared in this pass: `BOTH-PLACEHOLDER`, `GOOGLE-MISSING-PRIVACY-POLICY`,
 |---|---|
 | versionName / versionCode | `78.148` / `177` |
 | Built | 08-12-2026 08:31:08 |
-| APK | `frontend/android/app/build/outputs/apk/release/app-release.apk` � 5,076,608 B, SHA-256 `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` |
-| AAB | `frontend/android/app/build/outputs/bundle/release/app-release.aab` � 5,851,595 B, SHA-256 `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` |
+| APK | `frontend/android/app/build/outputs/apk/release/app-release.apk` � 5,076,608 B, SHA-256 `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` |
+| AAB | `frontend/android/app/build/outputs/bundle/release/app-release.aab` � 5,851,595 B, SHA-256 `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` |
 | Signer cert SHA-256 | `a7ba07138409771e4616a5886636dc5f21b2e614d6160ece20a44239071f5ab6` |
 | Release guard | `ALLOW_QA_TUNNEL=1 node scripts/verify-release-config.js` (from `frontend/`) -> `RESULT: PASS` |
 | Backend | `node index.js` :3001, `Supabase connected OK` |
