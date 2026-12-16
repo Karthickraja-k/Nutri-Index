@@ -1102,3 +1102,10 @@ No `AI Scan Failed`, no crash. Emulator camera scene has no physical product/bar
 ### 21.9 Still pending (unchanged, external)
 
 Permanent public backend; Play Billing production credentials (`/api/verify-play-purchase` 503); Razorpay live keys (503 fail-closed); Play Console declarations (Health Apps, Data safety, IARC, privacy URL, reviewer access, 12-tester closed test); quota RPC + RLS SQL migrations (system_logs fallback in use); `MIMO_API_KEY`; load test (needs deployment); iOS out of scope.
+
+### 21.10 Fresh live re-check — 2026-12-17 (after midnight IST)
+
+- `http://127.0.0.1:3001/api/health` → 200 `{"ok":true,"db":"connected"}`; Supabase discovery `ni-config/backend-url.json` → `https://6b0c6319693f3b8b-157-51-81-155.serveousercontent.com`; tunnel `/api/health` → 200 `{"ok":true,"db":"connected"}`.
+- Signed release v78.152 relaunched on `emulator-5554` → Welcome Back footer `Build 78.152 · 6b0c6319693f3b8b-157-51-81-155.serveousercontent.com`.
+- ADB UI login `qa149@ni.test` / `QaTest149!` → dashboard "v78.152 · Hello, QA User!" (`docs/evidence-v78.152/release-login-dashboard-dec17-v78152.png`).
+- `GET /api/product-search?q=maggi` (local + tunnel) → 200 `source:"off-legacy"`, 10 real OFF products; first "Arome MAGGI - Bouteille 250g" `3033710084913` matches direct OFF v2 record.

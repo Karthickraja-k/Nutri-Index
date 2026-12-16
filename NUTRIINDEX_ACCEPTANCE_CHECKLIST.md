@@ -87,6 +87,7 @@ identification is exercised by the manual-barcode path (0.4) and name search (0.
 
 - `GET http://127.0.0.1:3001/api/product-search?q=maggi` → `{ok:true, source:"off-search", count:10}`.
 - Device UI (debug 78.152, SEARCH tab): "19 result(s) for maggi" with real Maggi items and scores (Instant Noodles 32, Cup Noodles 28, Maggi 2-Minute Noodles 25, Maggi Masala Oats 55, Maggi Ketchup 30 …).
+- 2026-12-17 re-check: primary provider `off-legacy` (`world.openfoodfacts.org/cgi/search.pl`) succeeded → `source:"off-legacy", count:10`, first item "Arome MAGGI - Bouteille 250g" `3033710084913` (Maggi, Nestlé) — confirmed identical via direct OFF v2 product API (`status 1`). Both `off-legacy` and `off-search` are genuine Open Food Facts endpoints; provider order is primary → fallback.
 
 ### 0.6 Release APK v78.152 (signed, no DevTools)
 
@@ -129,6 +130,13 @@ identification is exercised by the manual-barcode path (0.4) and name search (0.
 4. **Play Console items pending** — Health Apps Declaration (8 Health Connect read permissions), Data safety form, IARC rating, privacy URL entry, reviewer access, 12-tester closed test.
 5. **DB migrations unapplied** — quota RPC (`get_daily_usage`/`increment_daily_usage`, `usage_counters`) and RLS SQL are not executed (no Postgres credential); quota uses the system_logs fallback.
 6. **`MIMO_API_KEY` absent**, load test blocked (no deployment), iOS not in scope (no iOS project).
+
+### 0.10 Fresh live re-check — 2026-12-17 (after midnight IST)
+
+- Backend `http://127.0.0.1:3001/api/health` → HTTP 200 `{"ok":true,"db":"connected"}`; Supabase discovery object `ni-config/backend-url.json` → `https://6b0c6319693f3b8b-157-51-81-155.serveousercontent.com` (`updatedAt 2026-12-16T18:37:29.626Z`); live tunnel `/api/health` → HTTP 200 `{"ok":true,"db":"connected"}`.
+- Signed release v78.152 force-stopped and relaunched on `emulator-5554` → Welcome Back with footer `Build 78.152 · 6b0c6319693f3b8b-157-51-81-155.serveousercontent.com` (matches current discovery).
+- Live ADB UI login as `qa149@ni.test` / `QaTest149!` on the signed release → dashboard "v78.152 · Hello, QA User!" (`docs/evidence-v78.152/release-login-dashboard-dec17-v78152.png`), so auth + discovery + tunnel were working end-to-end on Dec 17.
+- `GET /api/product-search?q=maggi` through local backend and live tunnel → `source:"off-legacy"`, 10 genuine OFF products (verified against OFF v2 record `3033710084913`).
 
 ---
 
