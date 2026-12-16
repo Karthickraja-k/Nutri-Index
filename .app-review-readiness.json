@@ -1,8 +1,8 @@
 {
   "app": "Nutri Index (com.nutriindex.app)",
-  "version": "78.148",
-  "checked_on": "2026-12-08",
-  "note": "Recorded checks for the pre-submission guard. A recorded FAIL is a release blocker. Items that cannot be verified from source alone are marked BLOCKED and must be confirmed in App Store Connect / Play Console before upload. v78.148: auth regressions re-verified on device (empty-form validation, signup never auto-logs-in, login 200, logout clears session, no crash).",
+  "version": "78.152",
+  "checked_on": "2026-12-16",
+  "note": "Recorded checks for the pre-submission guard. A recorded FAIL is a release blocker. Items that cannot be verified from source alone are marked BLOCKED and must be confirmed in App Store Connect / Play Console before upload. v78.152: verified on device (debug + signed release): non-existent-account and wrong-password login rejected, signup validation, signup never auto-logs-in, explicit login reaches dashboard, session persists across relaunch, all 8 scan modes reach result cards, manual barcode -> Open Food Facts report matches OFF record, name search returns OFF products, tabs + 12 settings subpages navigate, admin login reaches Admin Portal, buy links open Amazon/Flipkart in Chrome. Also fixed v78.150-152 connectivity/session-restore defects and the quota reset tool timezone.",
   "checks": {
     "launches_without_crash": "PASS",
     "no_placeholder_content": "PASS",

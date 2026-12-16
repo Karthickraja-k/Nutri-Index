@@ -824,6 +824,33 @@ app.get('/api/product-search',
     const fields = 'product_name,brands,nutriscore_score,nutrition_grades,nutriments,ingredients_text,allergens_tags,traces_tags,image_front_small_url,code,categories';
     const qTokens = _psTokens(q);
     const isBarcode = /^\d{8,14}$/.test(q);
+    // v78.149: barcode lookups must use the OFF/OBF product-by-barcode API.
+    // Previously a scanned barcode was fed to the keyword search endpoints,
+    // which returned zero products for real barcodes (live: 737628064502 ->
+    // 0 results). Product-by-code is the authoritative record for the code.
+    if (isBarcode) {
+      const _bcProviders = [
+        { id: 'off-barcode', base: 'https://world.openfoodfacts.org' },
+        { id: 'obf-barcode', base: 'https://world.openbeautyfacts.org' }
+      ];
+      for (const _bc of _bcProviders) {
+        try {
+          const _br = await fetch(_bc.base + '/api/v2/product/' + enc + '.json?fields=' + fields, { signal: AbortSignal.timeout(6500) });
+          if (!_br.ok) continue;
+          const _bd = await _br.json();
+          if (!(_bd && _bd.status === 1 && _bd.product)) continue;
+          const _bp = _bd.product;
+          if (!_bp.code) _bp.code = q;
+          if (_productSearchCache.size > 200) {
+            const _firstB = _productSearchCache.keys().next().value;
+            _productSearchCache.delete(_firstB);
+          }
+          _productSearchCache.set(cacheKey, { source: _bc.id, products: [_bp], expiresAt: Date.now() + _PRODUCT_SEARCH_TTL });
+          return res.json({ ok: true, source: _bc.id, query: q, products: [_bp] });
+        } catch (_be) { /* try the next genuine provider */ }
+      }
+      return res.json({ ok: true, source: null, query: q, products: [] });
+    }
     const medIntent = modeHint === 'medicine' || (modeHint !== 'food' && /\b(tablet|tablets|capsule|caps|syrup|suspension|injection|medicine|drug|pharmacy|paracetamol|acetaminophen|ibuprofen|aspirin|antibiotic|antihistamine|cetirizine|montelukast|metformin|atorvastatin|amlodipine|losartan|omeprazole|pantoprazole|azithromycin|amoxicillin|insulin|dosage|side effects)\b/i.test(q));
     const beautyIntent = modeHint === 'cosmetics' || (modeHint !== 'food' && !medIntent && !/ice\s*cream/i.test(q) && /\b(cream|lotion|shampoo|conditioner|serum|foundation|lipstick|moisturizer|cleanser|sunscreen|cosmetic|deodorant|perfume|makeup|face wash|hair oil|skin care|skincare)\b/i.test(q));
     const fdaProviders = [

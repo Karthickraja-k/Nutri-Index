@@ -1,14 +1,134 @@
-# NutriIndex — Acceptance Checklist (v78.148)
+# NutriIndex — Acceptance Checklist (v78.152)
 
-Build: `versionName 78.148` / `versionCode 177` / `com.nutriindex.app`
-Built 08-12-2026 08:31:08 · APK 5,076,608 B · AAB 5,851,595 B
-Device evidence: Android emulator `ni-e2e`, 1080×2400, density 440
-Backend: local `node index.js` :3001 behind Cloudflare quick tunnel
-`https://notebooks-independently-models-sequences.trycloudflare.com`
+Build: `versionName 78.152` / `versionCode 181` / `com.nutriindex.app`
+Built 16-12-2026 22:12:44 IST · APK 5,080,380 B · AAB (22:25:05) 5,855,394 B
+APK SHA-256 `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01`
+AAB SHA-256 `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162`
+Deliverables: `D:\NutriIndex APK Latest\INSTALL-THIS-NutriIndex-v78.152.apk`,
+`D:\NutriIndex APK Latest\QA\v78.152\NutriIndex-v78.152.{apk,aab}`
+Device evidence: Android emulator `ni-e2e`, 1080×2400, Android API 36
+Backend: local `node index.js` :3001 behind a serveo tunnel republished to the
+public discovery object; the tunnel URL in this table rotates ~every 12 min.
+Live discovery at time of writing: `https://1b313f2e88de4403-157-51-81-66.serveousercontent.com`
+(Supabase object `ni-config/backend-url.json` → `/api/health` `{"ok":true,"db":"connected"}` HTTP 200).
 
 Legend: **PASS** = executed with evidence · **FAIL** = defect (none open)
 **BLOCKED** = cannot be completed from this machine (external dependency)
 **N/A** = not applicable.
+Sections 1–9 retain the v78.148 run as historical baseline; where a row was
+re-executed on v78.152 the Evidence cell says so and section 0 below holds the
+current-build evidence.
+
+---
+
+## 0. v78.152 — current-build verification (executed 2026-12-16)
+
+### 0.1 What changed since v78.148
+
+| Fix | Where | Why / evidence |
+|---|---|---|
+| v78.150 login-bounce fix: boot-restore effect only replaces an already-verified session; `_niVerifyAccessTokenEx` returns `{user, rejected}` (only HTTP 401/403 is a rejection); poll/restore clear the session only on definitive rejection | `frontend/www/app.js` (~10613–10730, ~19540, ~20690) | Live 135 s login session survived an auth-poll tick (`GET /auth/v1/user` 200); screenshot `docs/evidence-v78.152/release-login-dashboard.png` |
+| v78.151 dead-tunnel failover: `_niApiFetch` treats HTTP 5xx **without `X-Request-Id`** as an edge 502 from a dead tunnel, marks the host down, tries the next candidate; after all fail it forces `_niAwaitDiscovery(true)` once and retries the chain (`_niRediscovered` excluded from fetch init). Backend sends `X-Request-Id` on every response | `frontend/www/app.js` (~5382–5440); `backend/index.js` (~310–315) | `/api/quota/consume` returned **200** through the fresh tunnel instead of aborting on a 502; registry failover observed across tunnel rotations |
+| v78.152 transient-restore fallback: if GoTrue cannot be reached at launch (`rejected=false`) and the cached session was previously verified for the same user id, keep it so the dashboard renders; the 120 s poll re-verifies and a 401/403 still clears everything | `frontend/www/app.js` `_niRestoreVerifiedSession` (~10700–10730) | Emulator cold-launch during tunnel downtime previously wiped `sb_session` and landed on Welcome Back; fix makes launch survive a brief network gap |
+| QA tool fix: `reset-quota.js` now deletes rows for the server's **Asia/Kolkata quota day** (imports `quotaDayRange` exported from `backend/quota.js`) instead of the UTC date | `backend/scripts/reset-quota.js`, `backend/quota.js` | Before: tool said "0 rows / nothing to delete" while the app showed 3/3 (rows created 00:00–05:30 IST were missed). After: deleted 10 rows, then 1 row per scan, matching the app counter |
+
+### 0.2 Requested requirements → result
+
+| # | Requirement | Result | Evidence (v78.152 unless stated) |
+|---|---|---|---|
+| 0.1 | Login/signup error handling; **cannot log in without an account** | PASS | Debug 78.152 (CDP): non-existent email → "Invalid email or password.", stays on Welcome Back, `sb_session=false`, `nutri_index_session=false`. Existing account `qa149@ni.test` + wrong password → same generic rejection, no session. |
+| 0.2 | New user must create an account first; **signup never auto-logs-in** | PASS | Signup empty submit → "Name is required", "Mobile number is required", "Password is required". Valid signup `storetest_1797439455102@ni.test` → returns to Sign In with "Account created. Please sign in with your email and password.", `sb_session=false`, `local=false`. Explicit login with that account → "Hello, Store Test!", `sb=true`, `local=true`. |
+| 0.3 | Login → dashboard; session persists across restart | PASS | Debug 78.152: force-stop + relaunch → "Hello, Store Test!", `sb=true`, `local=true`, backend status `ok`. Release 78.152: QA login → "Hello, QA User!" (`docs/evidence-v78.152/release-login-dashboard.png`). |
+| 0.4 | No post-login bounce / frontend connectivity | PASS | v78.150 135 s survival; v78.151 edge-5xx failover + discovery retry; v78.152 transient restore fallback (code above). Device logged in and stayed on dashboard on both debug (CDP session) and release (ADB UI) 78.152 builds. |
+| 0.5 | Backend ↔ Supabase DB connectivity | PASS | `http://127.0.0.1:3001/api/health` → HTTP 200 `{"ok":true,"db":"connected"}`; same through the live tunnel `https://1b313f2e88de4403-157-51-81-66.serveousercontent.com/api/health` → HTTP 200 `{"ok":true,"db":"connected"}`. Login/profile/subscription/quota/signup all returned 200/201 from Supabase-backed routes during the auth runs. |
+| 0.6 | Runtime backend discovery (tunnel rotation) | PASS | Supabase object `ni-config/backend-url.json` returned `{"url":"https://1b313f2e88de4403-157-51-81-66.serveousercontent.com","updatedAt":"2026-12-16T16:48:17.490Z"}`; device debug 78.152 reported `window.__niDiscoveredBackend = https://1b313f2e88de4403-157-51-81-66.serveousercontent.com` after launch. Release footer shows the baked URL `Build 78.152 · 0b04a32fbc4e7448-157-51-105-95.serveousercontent.com` (ephemeral tunnel); discovery wins because the baked URL is a tunnel. |
+| 0.7 | All pages/tabs navigate correctly | PASS | Debug 78.152 (CDP) tabs: HOME → dashboard; SEARCH → "Explore / CATEGORIES / INGREDIENTS / TRENDING SEARCHES …"; SAVED → "My List … No products have been added to My List"; SETTINGS → "More / How to Connect Your Smart Ring / Blog / Programs / Language / Scoring Methodology / FAQ / About / Contact / Terms & Conditions / Privacy Policy / Refund & Cancellation / Change Password / Feedback". All 12 Settings subpages opened and their back arrow returned to the list: Blog, Programs, Language, Scoring Methodology, About, Terms & Conditions, Privacy Policy, Refund & Cancellation, Change Password, Feedback, Contact, FAQ. Release 78.152 (ADB uiautomator): SEARCH, SAVED, SETTINGS tabs render; Profile (avatar) shows "My Profile · QA User · … · Delete Account · Logout"; Logout returns to clean Welcome Back; screenshot `release-settings.png`. |
+| 0.8 | Buy via Amazon / Flipkart opens the respective website | PASS (re-verified on v78.152 debug) | SEARCH → "maggi" → "19 result(s)" → Instant Noodles product detail → Accept AI consent → "Search Online (Compare)" → buy sheet shows Amazon / Flipkart / Blinkit / Zepto. Amazon "Search Online" opened Chrome at `amazon.in/s?k=Instant+Noodles+Maggi+buy` (`topResumedActivity=com.android.chrome/ChromeTabbedActivity`; screenshot `docs/evidence-v78.152/buy-amazon-chrome-v78152.png`). Flipkart "Search Online" opened Chrome at `flipkart.com/search?q=Instant%20Noodles%20Maggi` (screenshot `buy-flipkart-chrome-v78152.png`). Same result on v78.150 debug (`buy-amazon-chrome.png`, `buy-flipkart-chrome.png`). External retail links, not Play Billing. |
+| 0.9 | Admin credentials provided and work | PASS | `admin@nutriindex.app` / `NutriAdmin#2026`. Release 78.152: typed in the real UI → landed on Admin Portal "System Overview / Total Users / Scans Today / Products DB / Pending / Recent Scans / System Activity" (`docs/evidence-v78.152/release-admin-portal.png`). Note: the admin dashboard figures are the app's existing demo analytics (see known issues). |
+| 0.10 | All 8 scan modes work | PASS | v78.152 debug build, one run per mode (section 0.3): Product Pic, Barcode (camera), Cosmetics, Medicine Scan, QR Details, Raw Produce, Cooked Food, Food Plate — each chip had the exclusive active class and each run reached a result card. |
+| 0.11 | Barcode search works with verified source (Open Food Facts) | PASS | v78.152 debug: scanner → "Enter Barcode" → `737628064502` → Go → "NIA Analysis Report": "Thai peanut noodle kit includes stir-fry rice noodles & thai peanut seasoning", "Simply Asia, Thai Kitchen", score **28**, verified values "385 kcal, sugar 13.5 g, fat 7.7 g, protein 9.6 g, carbs 71.2 g, sodium 0.288 g/100 g" — matches the direct OFF record (`sugars_100g 13.46`, `sodium_100g 0.288`, same name/brands). Screenshot `debug-barcode-off-report.png`. |
+| 0.12 | Name search works with verified source | PASS | Backend `GET /api/product-search?q=maggi` → HTTP 200 `{ok:true, source:"off-search", count:10}`, real OFF items: "Maggi Chicken Stock" `6221007025122`, "Maggie 8pk" `8901058823844`, "Maggi" `0008146801666`. Device debug 78.152 SEARCH tab → "maggi" → "19 result(s) for maggi": Instant Noodles (Maggi Ready To Eat, Rs.14, score 32), Cup Noodles (28), Maggi 2-Minute Noodles (25), Maggi Masala Oats (55), etc. |
+| 0.13 | Open Food Facts used for product details; no fabricated data | PASS | Barcode lookup above returns the OFF product name, brand, score and label values. Camera scans on the emulator's virtual scene contain no real product, so the report honestly renders "Unverified scan — the product could not be identified. Nothing on this screen is an estimate of the product" instead of inventing values. |
+| 0.14 | Secrets server-side only; debug off; release hardened | PASS | Extracted `assets/public/app.js` contains only public config: Supabase URL `https://emxpkwxqpdhadncitqwp.supabase.co`, publishable anon key `sb_publishable_…`, tunnel BACKEND_URL, empty `RAZORPAY_KEY_ID`/`GEMINI_API_KEY`; no service-role key. Release `MainActivity` gates WebView debugging on `FLAG_DEBUGGABLE`; release verified over ADB UI without CDP. Release guard `ALLOW_QA_TUNNEL=1 node scripts/verify-release-config.js` → `RESULT: PASS` (warn: QA tunnel + empty Razorpay key). |
+
+### 0.3 Eight scan modes — v78.152 debug build (CDP-driven)
+
+Each mode: reset QA quota → reload until fresh `/api/quota` (0/3) → open scanner →
+select chip (confirmed `#00c985` active class, exclusive) → shutter → poll to
+terminal state. Driver: `ni-modes-batch.js` (temp tooling).
+
+| Mode | Chip active | Terminal state | Elapsed | Notes |
+|---|---|---|---|---|
+| Product Pic | 1 exclusive | RESULT_CARD | ~32–35 s | preview shown, auto-accepted, result card rendered |
+| Barcode (camera) | 1 exclusive | RESULT_CARD | ~35 s | preview shown, result card rendered |
+| Cosmetics | 1 exclusive | RESULT_CARD | ~36 s | result card rendered |
+| Medicine Scan | 1 exclusive | RESULT_CARD | ~35 s | preview shown, result card rendered |
+| QR Details | 1 exclusive | RESULT_CARD | ~41 s | preview shown, result card rendered |
+| Raw Produce | 1 exclusive | RESULT_CARD | ~37 s | preview shown, result card rendered |
+| Cooked Food | 1 exclusive | RESULT_CARD | ~37 s | preview shown, result card rendered |
+| Food Plate | 1 exclusive | RESULT_CARD | ~36 s | preview shown, result card rendered |
+
+All 8 reached a result card with no "AI Scan Failed" and no crash. Because the
+emulator camera renders a synthetic scene with no physical product or barcode,
+each camera scan honestly resolves to the "Unverified scan" card. Real product
+identification is exercised by the manual-barcode path (0.4) and name search (0.5).
+
+### 0.4 Manual barcode → Open Food Facts (v78.152 debug)
+
+`Enter Barcode` → `737628064502` → Go → NIA Analysis Report:
+- Name: "Thai peanut noodle kit includes stir-fry rice noodles & thai peanut seasoning"
+- Brand: "Simply Asia, Thai Kitchen"
+- Score: 28/100
+- "Verified label values behind its 28/100 score: 385 kcal, sugar 13.5 g, fat 7.7 g, protein 9.6 g, carbs 71.2 g, sodium 0.288 g"
+- Matches the direct OFF API record for barcode `737628064502` (`sugars_100g 13.46`, `sodium_100g 0.288`, identical product name/brands).
+- Screenshot: `docs/evidence-v78.152/debug-barcode-off-report.png`.
+
+### 0.5 Name search → Open Food Facts (v78.152)
+
+- `GET http://127.0.0.1:3001/api/product-search?q=maggi` → `{ok:true, source:"off-search", count:10}`.
+- Device UI (debug 78.152, SEARCH tab): "19 result(s) for maggi" with real Maggi items and scores (Instant Noodles 32, Cup Noodles 28, Maggi 2-Minute Noodles 25, Maggi Masala Oats 55, Maggi Ketchup 30 …).
+
+### 0.6 Release APK v78.152 (signed, no DevTools)
+
+- Installed `app-release.apk` (5,080,380 B) on `emulator-5554`; `dumpsys package` → `versionCode=181`, `versionName=78.152`.
+- Fresh install → Welcome Back, footer `Build 78.152 · 0b04a32fbc4e7448-157-51-105-95.serveousercontent.com`.
+- Signed in through real ADB taps as `qa149@ni.test` / `QaTest149!` → "Hello, QA User!" dashboard with `v78.152` badge (`docs/evidence-v78.152/release-login-dashboard.png`).
+- Bottom nav SEARCH / SAVED / SETTINGS render; settings list screenshot `release-settings.png`.
+- Profile → Logout → clean Welcome Back.
+- Admin `admin@nutriindex.app` / `NutriAdmin#2026` → Admin Portal dashboard (`docs/evidence-v78.152/release-admin-portal.png`).
+- After the verification session the emulator was restored to this release build (fresh install → Welcome Back, Build 78.152).
+
+### 0.7 Build artifacts & integrity (v78.152)
+
+| Artifact | Bytes | SHA-256 |
+|---|---|---|
+| `INSTALL-THIS-NutriIndex-v78.152.apk` (= `QA\v78.152\NutriIndex-v78.152.apk`, `app-release.apk`) | 5,080,380 | `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01` |
+| `QA\v78.152\NutriIndex-v78.152.aab` (`app-release.aab`, built 22:25:05) | 5,855,394 | `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162` |
+| `app-debug.apk` (QA verification build) | 13,119,156 | `E894C2C80325BF114B09402B5AB11F016C2EF6E4941F38D7E2F5C59EB3BD0CBD` |
+
+- Signer certificate SHA-256: `a7ba07138409771e4616a5886636dc5f21b2e614d6160ece20a44239071f5ab6` — identical to v78.148, so the release APK upgrades an installed 78.148 in place.
+- Extracted release assets are byte-identical to `frontend/www`:
+  `app.js` `AB8684454BD009C32B9C9EA4A4A2D77871EF3F6A707B2EB286C87E24451223B9` (2,661,178 B);
+  `index.html` `55633CA8404F6981ACAFDC68C55878BDFF57D4441C072D25535A6392F1466966` (246,007 B);
+  `capacitor.config.json` `D37290F599CC8A1BE782299A95C77B32198E0349574C13D67DFF945809982575`.
+- Extracted `app.js` contains v78.151 edge-5xx failover (`_niRediscovered`) and the v78.152 restore fallback.
+- `node --check frontend/www/app.js` → OK; `npx cap sync android` → finished.
+- Build: `gradlew assembleDebug assembleRelease` and `gradlew bundleRelease` succeeded.
+
+### 0.8 Known issues (honest notes, not release blockers)
+
+- Admin portal "System Overview" shows static demo figures (1,420 users, 8,432 scans, etc.) — pre-existing demo analytics in `app.js` (~line 9796); this is admin-only cosmetics and should be replaced with live aggregation or labelled "demo" before store submission.
+- Emulator scan report occasionally froze under heavy camera + Chrome switching (RenderThread busy) and one renderer OOM crash occurred once during stress; not reproduced in the v78.152 8-mode run.
+- Tunnel is ephemeral: the baked URL is dead within minutes of this machine shutting the tunnel down; runtime discovery + auto-republish keeps a live backend while the tunnel loop runs. See 0.9.
+
+### 0.9 Still BLOCKED (external dependencies — unchanged from v78.148)
+
+1. **No permanent public backend** — a store build must be baked to a permanent HTTPS host (Render/Railway/Fly); this QA APK uses an ephemeral serveo tunnel + discovery.
+2. **Play Billing production not wired** — `/api/verify-play-purchase` returns `503`; service-account JSON and product IDs absent.
+3. **Razorpay live keys are placeholders** — web checkout returns `503 PAYMENTS_NOT_CONFIGURED` (fail-closed).
+4. **Play Console items pending** — Health Apps Declaration (8 Health Connect read permissions), Data safety form, IARC rating, privacy URL entry, reviewer access, 12-tester closed test.
+5. **DB migrations unapplied** — quota RPC (`get_daily_usage`/`increment_daily_usage`, `usage_counters`) and RLS SQL are not executed (no Postgres credential); quota uses the system_logs fallback.
+6. **`MIMO_API_KEY` absent**, load test blocked (no deployment), iOS not in scope (no iOS project).
 
 ---
 
@@ -16,14 +136,14 @@ Legend: **PASS** = executed with evidence · **FAIL** = defect (none open)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 1.1 | App launches, no crash | PASS | `pm clear` + monkey launch; logcat has no `FATAL EXCEPTION`/`AndroidRuntime` |
-| 1.2 | Login screen shows build + backend | PASS | Footer `Build 78.148 · notebooks-independently-models-sequences.trycloudflare.com` (screenshot `qa-01-login.png`) |
+| 1.1 | App launches, no crash | PASS | v78.152 fresh release install on emulator launched to Welcome Back without crash; debug 78.152 cold launch OK |
+| 1.2 | Login screen shows build + backend | PASS | v78.152 release footer `Build 78.152 · 0b04a32fbc4e7448-157-51-105-95.serveousercontent.com`; v78.148 baseline: `Build 78.148 · notebooks-independently-models-sequences.trycloudflare.com` |
 | 1.3 | Empty sign-up → all required errors shown | PASS | 5 errors: "Name is required", "Email is required", "Mobile number is required", "Password is required", "Please confirm your password"; referral (optional) shows no error |
 | 1.4 | Client-side validation blocks the request | PASS | Backend log = **0 requests** during the failed submit |
-| 1.5 | **Sign-up never auto-logs-in** | PASS | `POST /api/auth/signup 201 2116ms`, **no** `/api/auth/login` in log; screen returned to auth view with green "Account created. Please sign in with your email and password." above Sign In |
+| 1.5 | **Sign-up never auto-logs-in** | PASS | v78.152 debug: valid signup `storetest_1797439455102@ni.test` → "Account created. Please sign in with your email and password.", `sb_session=false`, `local=false` (v78.148 baseline: `POST /api/auth/signup 201`, no login request) |
 | 1.6 | Account persisted server-side | PASS | Token payload `full_name: "QA signup check"`, `mobile: "9876500148"`, `email_verified: true`, `sub: 8d87fa16-ceba-43bb-999f-a467d9514c0d` |
-| 1.7 | Valid login → dashboard | PASS | `POST /api/auth/login 200 1044ms`, `GET /api/profile 200`, `GET /api/subscription/… 200`, `GET /api/quota 200`; dashboard `Hello, QA signup check!`, badge `v78.148` |
-| 1.8 | Wrong credentials rejected | PASS | `POST /api/auth/login 401 968ms` → on-screen "Invalid email or password." (no account enumeration) |
+| 1.7 | Valid login → dashboard | PASS | v78.152 debug: new account login → `Hello, Store Test!`; release: `qa149@ni.test` → `Hello, QA User!` (v78.148 baseline: `/api/auth/login 200`, `/api/profile 200`, `/api/subscription/… 200`, `/api/quota 200`) |
+| 1.8 | Wrong credentials rejected | PASS | v78.152 debug: non-existent email and existing-account wrong password both → "Invalid email or password.", no session (v78.148 baseline: `POST /api/auth/login 401`) |
 | 1.9 | Malformed body rejected safely | PASS | Hand-corrupted JSON → `400`/`500` with no stack trace leaked to client (server log only) |
 | 1.10 | Logout clears session and returns to auth | PASS | Logout → login screen with **empty** fields; no auto-login after 8 s; **zero** backend requests afterwards |
 | 1.11 | Logout purges `nutri_admin_token` | PASS (code) | `frontend/www/app.js:10629` `_niLogout`; admin token removal covered by unit/acceptance run. On-device localStorage not directly readable (WebView debugging correctly disabled in release) |
@@ -52,7 +172,7 @@ Legend: **PASS** = executed with evidence · **FAIL** = defect (none open)
 |---|---|---|---|
 | 3.1 | Camera rationale shown before OS prompt | PASS (prior run) | In-app "Camera Access" rationale precedes the system dialog |
 | 3.2 | BACK dismisses rationale first, then scanner | PASS (v78.147 run, unchanged) | 1st BACK closed the dialog, 2nd closed the scanner → clean dashboard, no leftover overlay |
-| 3.3 | 8 scan modes preserved | PASS (code) | Mode set unchanged in `app.js` this release |
+| 3.3 | 8 scan modes preserved | PASS (executed) | v78.152 debug: all 8 modes — Product Pic, Barcode, Cosmetics, Medicine Scan, QR Details, Raw Produce, Cooked Food, Food Plate — selected (exclusive active chip) and reached RESULT_CARD; see section 0.3 |
 | 3.4 | 11-field NIA schema + one `childFriendlyExplanation` | PASS (code) | Schema and single shared explanation field unchanged |
 | 3.5 | Shared five-screen renderer | PASS (code) | Renderer untouched this release |
 
@@ -112,11 +232,11 @@ account action was taken.
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 7.1 | Release config guard | PASS | `ALLOW_QA_TUNNEL=1 node scripts/verify-release-config.js` → `RESULT: PASS` (version 78.148 / 177) |
-| 7.2 | Gradle release build | PASS | `BUILD SUCCESSFUL in 39s`, `assembleRelease` + `bundleRelease` |
-| 7.3 | APK installed & runs | PASS | `adb install -r` → `Success`; `versionName=78.148` |
-| 7.4 | APK SHA-256 | — | `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` (5,076,608 B) |
-| 7.5 | AAB SHA-256 | — | `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` (5,851,595 B) |
+| 7.1 | Release config guard | PASS | `ALLOW_QA_TUNNEL=1 node scripts/verify-release-config.js` → `RESULT: PASS` (version 78.152 / 181; warns QA tunnel + empty Razorpay key) |
+| 7.2 | Gradle release build | PASS | `assembleDebug assembleRelease` and `bundleRelease` succeeded for 78.152 |
+| 7.3 | APK installed & runs | PASS | `adb install` → `Success`; `dumpsys package` → `versionName=78.152`, `versionCode=181`; signed release verified over ADB UI (section 0.6) |
+| 7.4 | APK SHA-256 | — | `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01` (5,080,380 B) |
+| 7.5 | AAB SHA-256 | — | `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162` (5,855,394 B) |
 | 7.6 | No debug leftovers | PASS | No debug panel; R8/minify release config unchanged |
 | 7.7 | iOS build / Apple privacy manifest | N/A | `iOS=0` — no iOS project in this deliverable |
 

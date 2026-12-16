@@ -15,6 +15,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createClient } = require('@supabase/supabase-js');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
+// v78.152: the server counts quota per quota-day in Asia/Kolkata (see
+// quota.js quotaDayRange). This tool previously filtered by the UTC date,
+// which missed rows created between 00:00 and 05:30 IST and made it look like
+// the account had 0/3 used while the server still returned 3/3.
+const { quotaDayRange, DEFAULT_TIMEZONE } = require('../quota');
+const TZ = process.env.QUOTA_TIMEZONE || DEFAULT_TIMEZONE;
 
 const SMOKE = '11d6c121-a478-4021-a012-b4b672bf4b2d';
 const args = process.argv.slice(2);
@@ -24,12 +30,14 @@ const ACTIONS = ['quota_scan', 'quota_ai', 'quota_ai_proxy'];
 
 (async () => {
   const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+  const range = quotaDayRange(TZ, new Date());
   const { data: rows, error } = await sb
     .from('system_logs')
     .select('id, created_at, action, detail')
     .eq('user_id', USER)
     .in('action', ACTIONS)
-    .gte('created_at', new Date().toISOString().slice(0, 10) + 'T00:00:00');
+    .gte('created_at', range.start)
+    .lt('created_at', range.end);
   if (error) { console.log('READ ERROR:', error.message); process.exit(1); }
   console.log('today quota rows for', USER, '=', rows.length);
   rows.forEach((r) => console.log('  ', r.created_at, r.action));

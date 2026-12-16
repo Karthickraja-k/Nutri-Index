@@ -43,7 +43,7 @@ if (!backend) {
 
 // v78.135: quick tunnels (trycloudflare/ngrok) are ephemeral and die with the
 // local process. They are fine for a QA APK but must never be a store build.
-const EPHEMERAL_HOST = /(^|\.)(trycloudflare\.com|ngrok-free\.app|ngrok\.io|loca\.lt|serveo\.net|localhost\.run)$/i;
+const EPHEMERAL_HOST = /(^|\.)(trycloudflare\.com|ngrok-free\.app|ngrok\.io|loca\.lt|serveo\.net|localhost\.run|serveousercontent\.com|lhr\.life)$/i;
 if (backend && EPHEMERAL_HOST.test(new URL(backend).hostname)) {
   const qaOk = process.env.ALLOW_QA_TUNNEL === '1';
   if (!qaOk) errors.push('BACKEND_URL is an ephemeral tunnel (' + backend + '). Use a permanent HTTPS backend, or set ALLOW_QA_TUNNEL=1 for a QA-only build.');

@@ -4620,7 +4620,7 @@ const ThemeContext = createContext();
 // http://10.0.2.2:3001 candidate is used automatically.
 // The Supabase anon (publishable) key and Razorpay key ID are PUBLIC client
 // identifiers by design; the service-role key and Razorpay secret stay server-side.
-window.__NUTRI_ENV__ = {"SUPABASE_URL":"https://emxpkwxqpdhadncitqwp.supabase.co","SUPABASE_ANON_KEY":"sb_publishable_6ITcb4otTlBMXnavO02m4A__JxIicFQ","RAZORPAY_KEY_ID":"","BACKEND_URL":"https://notebooks-independently-models-sequences.trycloudflare.com","AI_BACKEND_URL":"","GEMINI_API_KEY":""};
+window.__NUTRI_ENV__ = {"SUPABASE_URL":"https://emxpkwxqpdhadncitqwp.supabase.co","SUPABASE_ANON_KEY":"sb_publishable_6ITcb4otTlBMXnavO02m4A__JxIicFQ","RAZORPAY_KEY_ID":"","BACKEND_URL":"https://0b04a32fbc4e7448-157-51-105-95.serveousercontent.com","AI_BACKEND_URL":"","GEMINI_API_KEY":""};
 // v78.32 SECURITY: ADMIN_EMAIL / ADMIN_PASSWORD_HASH were removed from this
 // bundle — client-side admin credential material is extractable from the APK.
 // Admin role is now granted ONLY via the users.role column in the database
@@ -4906,24 +4906,40 @@ const _niTunnels = [];
 // Render URL baked into the bundle always wins over this discovery, so the
 // store build is unaffected. Nothing is persisted locally (no tamper surface).
 const _NI_CONFIG_OBJECT_URL = (CONFIG.SUPABASE_URL ? String(CONFIG.SUPABASE_URL).replace(/\/+$/, '') + '/storage/v1/object/public/ni-config/backend-url.json' : '');
+// v78.149: the public storage URL sits behind the Supabase CDN, which kept
+// serving the PREVIOUS backend URL for an hour after a republish (observed
+// live: origin returned the new serveo URL while the plain public URL still
+// returned the dead trycloudflare URL). A unique query string per lookup
+// bypasses the stale edge entry; the plain URL is kept as a fallback.
+const _niConfigObjectUrl = function (bust) {
+  try {
+    if (!_NI_CONFIG_OBJECT_URL) return '';
+    if (!bust) return _NI_CONFIG_OBJECT_URL;
+    return _NI_CONFIG_OBJECT_URL + (_NI_CONFIG_OBJECT_URL.indexOf('?') === -1 ? '?' : '&') + 'v=' + Date.now();
+  } catch (e) { return ''; }
+};
 let _niDiscoveredBackend = '';
 const _niDiscoverBackend = async function () {
   try {
     if (!_NI_CONFIG_OBJECT_URL || typeof fetch !== 'function') return '';
-    const _ctl = (typeof AbortController === 'function') ? new AbortController() : null;
-    const _timer = (typeof setTimeout === 'function') ? setTimeout(function () { try { if (_ctl) _ctl.abort(); } catch (e) {} }, 3500) : null;
-    let _r = null;
-    try {
-      _r = await fetch(_NI_CONFIG_OBJECT_URL, { method: 'GET', cache: 'no-store', signal: _ctl ? _ctl.signal : undefined });
-    } finally { if (_timer && typeof clearTimeout === 'function') clearTimeout(_timer); }
-    if (!_r || !_r.ok) return '';
-    const _d = await _r.json().catch(function () { return null; });
-    const _u = (_d && typeof _d.url === 'string') ? _d.url.trim().replace(/\/+$/, '') : '';
-    if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(_u)) return '';
-    if (_u.indexOf('YOUR') === 0 || /example\.com/i.test(_u)) return '';
-    _niDiscoveredBackend = _u;
-    try { window.__niDiscoveredBackend = _u; } catch (e) {}
-    return _u;
+    const _urls = [_niConfigObjectUrl(true), _niConfigObjectUrl(false)];
+    for (let _ui = 0; _ui < _urls.length; _ui++) {
+      const _ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+      const _timer = (typeof setTimeout === 'function') ? setTimeout(function () { try { if (_ctl) _ctl.abort(); } catch (e) {} }, 3500) : null;
+      let _r = null;
+      try {
+        _r = await fetch(_urls[_ui], { method: 'GET', cache: 'no-store', signal: _ctl ? _ctl.signal : undefined });
+      } catch (_fe) { _r = null; } finally { if (_timer && typeof clearTimeout === 'function') clearTimeout(_timer); }
+      if (!_r || !_r.ok) continue;
+      const _d = await _r.json().catch(function () { return null; });
+      const _u = (_d && typeof _d.url === 'string') ? _d.url.trim().replace(/\/+$/, '') : '';
+      if (!/^https:\/\/[a-z0-9.-]+(:\d+)?$/i.test(_u)) continue;
+      if (_u.indexOf('YOUR') === 0 || /example\.com/i.test(_u)) continue;
+      _niDiscoveredBackend = _u;
+      try { window.__niDiscoveredBackend = _u; } catch (e) {}
+      return _u;
+    }
+    return '';
   } catch (e) { return ''; }
 };
 // Memoised, retry-aware discovery. A successful lookup is cached for the whole
@@ -5350,7 +5366,7 @@ const _niApiCandidates = () => {
   // redirect a store build. The value is a public read-only Supabase object;
   // nothing is persisted locally.
   const _disc = String(_niDiscoveredBackend || '').trim().replace(/\/+$/, '');
-  const _buildIsTunnel = /trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt/i.test(_build);
+  const _buildIsTunnel = /trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt|serveousercontent\.com|localhost\.run|lhr\.life|serveo\.net/i.test(_build);
   if (_disc && (!_buildUsable || _buildIsTunnel)) _push(_disc);
   if (!_buildUsable) _push('http://10.0.2.2:3001');
   _push(_build);
@@ -5379,7 +5395,7 @@ const _niApiFetch = async function (path, opts) {
     const _b = _bases[i];
     const _url = _b + path;
     const _o = {};
-    for (const k in opts) { if (k !== 'timeoutMs' && k !== 'signal') _o[k] = opts[k]; }
+    for (const k in opts) { if (k !== 'timeoutMs' && k !== 'signal' && k !== '_niRediscovered') _o[k] = opts[k]; }
     if (_callerSignal) _o.signal = _callerSignal;
     else if (typeof AbortSignal !== 'undefined' && AbortSignal.timeout) _o.signal = AbortSignal.timeout(_timeout);
     try {
@@ -5391,6 +5407,21 @@ const _niApiFetch = async function (path, opts) {
       if (_fw.__niWall) { const _we = new Error('wall ' + _timeout + 'ms exceeded'); _we.name = 'TimeoutError'; throw _we; }
       if (_fw.__niErr) throw _fw.__niErr;
       const r = _fw.r;
+      // v78.151: a 5xx WITHOUT X-Request-Id is an edge proxy answering for a
+      // DEAD tunnel, not the backend. serveo returns bare `Content-Length: 0`
+      // + `Date` 502s once its backend socket is gone (observed live 2026-12-16
+      // during a rotation: it aborted a scan at /api/quota/consume). The real
+      // Express app attaches X-Request-Id in an early middleware on EVERY
+      // response, so a 5xx carrying that header is the backend's own verdict
+      // and is returned unchanged; without it the host is dead and failover
+      // must continue to the next candidate.
+      const _edgeDead5xx = !!(r && r.status >= 500 && r.status <= 599 &&
+        !(r.headers && typeof r.headers.get === 'function' && r.headers.get('X-Request-Id')));
+      if (_edgeDead5xx) {
+        const _edgeErr = new Error('edge ' + r.status + ' without X-Request-Id (dead tunnel)');
+        _edgeErr.name = 'NetworkError';
+        throw _edgeErr;
+      }
       try { window.__niBackendActiveUrl = _b; window.__niBackendStatus = 'ok'; window.__niBackendLastOk = Date.now(); } catch (e) {}
       _niServerNotice(false);
       return r;
@@ -5405,6 +5436,21 @@ const _niApiFetch = async function (path, opts) {
       try { (window.__niBackendDown = window.__niBackendDown || {})[_b] = { t: Date.now(), ttl: _timedOut ? 30000 : 120000 }; } catch (e2) {}
       try { trackError('api', { reason: _url + ' unreachable: ' + ((e && e.message) || 'network error') }); } catch (e3) {}
     }
+  }
+  // v78.151: every candidate failed — the classic mid-session tunnel rotation
+  // (the published URL the app memorised at launch is now dead). Refresh the
+  // published URL ONCE and retry the whole chain; otherwise a long-lived
+  // session keeps calling the dead host until the app is restarted.
+  if (!opts._niRediscovered && typeof _niAwaitDiscovery === 'function') {
+    try {
+      const _fresh = await _niAwaitDiscovery(true);
+      if (_fresh && _bases.indexOf(_fresh) === -1) {
+        const _retryOpts = {};
+        for (const k in opts) { if (k !== '_niRediscovered') _retryOpts[k] = opts[k]; }
+        _retryOpts._niRediscovered = true;
+        return await _niApiFetch(path, _retryOpts);
+      }
+    } catch (_e4) {}
   }
   try { window.__niBackendStatus = 'unreachable'; window.__niBackendLastError = (_lastErr && _lastErr.message) || 'all backends unreachable'; } catch (e) {}
   _niServerNotice(true);
@@ -5429,7 +5475,7 @@ const _niServerNotice = function (show) {
       // v78.143: the banner must name the host actually being tried, which is the
       // runtime-discovered one whenever the baked URL is empty or a tunnel.
       var _disc = String(window.__niDiscoveredBackend || _niDiscoveredBackend || '');
-      var _bakedIsTunnel = /trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt/i.test(_baked);
+      var _bakedIsTunnel = /trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt|serveousercontent\.com|localhost\.run|lhr\.life|serveo\.net/i.test(_baked);
       var _shown = (_disc && (!_baked || _bakedIsTunnel)) ? _disc : _baked;
       _niHost = String(_shown || '').replace(/^https?:\/\//, '') || 'none';
     } catch (e0) {}
@@ -10582,18 +10628,27 @@ const AUTH_VALIDATION = (function () {
 
 // A token is only trusted after Supabase itself resolves it. The bundled shim
 // has no getUser(), so call GoTrue directly with the publishable anon key.
-const _niVerifyAccessToken = async function (token) {
+// v78.150: the Ex variant distinguishes a DEFINITIVE rejection (GoTrue says
+// 401/403 -> the token is dead) from a transport failure (offline, timeout,
+// captive portal). Callers that decide whether to destroy a local session must
+// only act on a definitive rejection; one flaky request must never log the
+// user out.
+const _niVerifyAccessTokenEx = async function (token) {
   try {
-    if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return null;
+    if (!token || !SUPABASE_URL || !SUPABASE_ANON_KEY) return { user: null, rejected: false };
     const r = await fetch(SUPABASE_URL + '/auth/v1/user', {
       headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + token },
       signal: (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') ? AbortSignal.timeout(12000) : undefined
     });
-    if (!r.ok) return null;
+    if (!r.ok) return { user: null, rejected: r.status === 401 || r.status === 403 };
     const u = await r.json();
-    if (!u || !u.id || !u.email || !AUTH_VALIDATION.isUuid(u.id)) return null;
-    return u;
-  } catch (e) { return null; }
+    if (!u || !u.id || !u.email || !AUTH_VALIDATION.isUuid(u.id)) return { user: null, rejected: false };
+    return { user: u, rejected: false };
+  } catch (e) { return { user: null, rejected: false }; }
+};
+const _niVerifyAccessToken = async function (token) {
+  const r = await _niVerifyAccessTokenEx(token);
+  return r && r.user ? r.user : null;
 };
 const _niClearLocalAuthState = function (clearSupabaseSession) {
   try { localStorage.removeItem(LS_SESSION_KEY); } catch (e) {}
@@ -10652,8 +10707,25 @@ const _niRestoreVerifiedSession = async function (cached) {
   let stored = null;
   try { const g = await sb.auth.getSession(); stored = g && g.data && g.data.session; } catch (e) { stored = null; }
   if (!stored || !stored.access_token) { _niClearLocalAuthState(true); return null; }
-  const verified = await _niVerifyAccessToken(stored.access_token);
-  if (!verified) { _niClearLocalAuthState(true); return null; }
+  // v78.150: same rule as the auth poll — only a definitive 401/403 may wipe
+  // the stored token. A flaky network at launch must not destroy a perfectly
+  // valid session (it forced a re-login after every offline/captive-portal
+  // launch).
+  const _vr = await _niVerifyAccessTokenEx(stored.access_token);
+  const verified = _vr.user;
+  if (!verified) {
+    if (_vr.rejected) { _niClearLocalAuthState(true); return null; }
+    // v78.152: GoTrue could not be reached (offline launch, captive portal,
+    // radio still attaching). Wiping here was what turned a 5-second network
+    // gap at launch into "you are signed out" (observed live 2026-12-16 after
+    // a host restart: sb_session survived but the user landed on Sign In).
+    // Keep the last VERIFIED session so the dashboard renders; the 120 s poll
+    // re-verifies, and a definitive 401/403 still clears everything.
+    if (cached && cached._niVerified === true && String(cached.id || '') === String((stored.user && stored.user.id) || '')) {
+      return cached;
+    }
+    return null;
+  }
   try {
     window.__niAuthNotice = '';
   } catch (e) {}
@@ -10852,7 +10924,7 @@ const AuthScreen = ({ onLogin, navigate }) => { // Theme removed
     ), /*#__PURE__*/
     React.createElement("div", { className: "mt-6 text-center" }, /*#__PURE__*/React.createElement("button", { type: "button", onClick: () => {setIsLogin(!isLogin);setError('');setNotice('');setFieldErrors({});setTouched({});setPassword('');setConfirmPassword('');setName('');setMobile('');setReferralCode('');setShowPassword(false);}, className: "text-sm text-zinc-300 hover:text-white" }, isLogin ? t('noAccount') + ' ' + t('signUp') : t('hasAccount') + ' ' + t('signIn'))), /*#__PURE__*/
     ),
-    React.createElement("p", { className: "mt-5 text-zinc-600 text-[10px] tracking-wide" }, "Build " + (window._APP_VERSION || 'unknown') + (function(){try{var b=(window.__NUTRI_ENV__&&window.__NUTRI_ENV__.BACKEND_URL)||'';var t=/trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt/i.test(b);var d=(window.__niDiscoveredBackend||'');var h=((d&&(!b||t))?d:(window.__niBackendActiveUrl||b));return h?(' \u00b7 '+String(h).replace(/^https?:\/\//,'')):'';}catch(e){return '';}})())
+    React.createElement("p", { className: "mt-5 text-zinc-600 text-[10px] tracking-wide" }, "Build " + (window._APP_VERSION || 'unknown') + (function(){try{var b=(window.__NUTRI_ENV__&&window.__NUTRI_ENV__.BACKEND_URL)||'';var t=/trycloudflare\.com|ngrok(-free)?\.(io|app)|loca\.lt|serveousercontent\.com|localhost\.run|lhr\.life|serveo\.net/i.test(b);var d=(window.__niDiscoveredBackend||'');var h=((d&&(!b||t))?d:(window.__niBackendActiveUrl||b));return h?(' \u00b7 '+String(h).replace(/^https?:\/\//,'')):'';}catch(e){return '';}})())
     )
     );
 };
@@ -19502,7 +19574,15 @@ function App() {
       let restored = null;
       try { restored = await _niRestoreVerifiedSession(savedSession); } catch (e) { _niClearLocalAuthState(true); }
       if (_cancelled) return;
-      setSession(restored);
+      // v78.150: the one-shot boot restore must NEVER sign a user out. If a
+      // password login completed while this restore was still in flight, its
+      // late `null` result (no/invalid stored token, or a profile fetch that
+      // failed while the backend host was rotating) overwrote the FRESH verified
+      // session: the dashboard unmounted and the user was bounced back to Sign
+      // In with an empty form (observed live 2026-12-15 on build 78.149). Keep
+      // an already-authenticated session; only a restore that produced a
+      // session may set one.
+      setSession((prev) => (prev && prev._niVerified === true ? prev : restored));
       setSessionReady(true);
     })();
     return () => { _cancelled = true; };
@@ -20688,8 +20768,22 @@ const [isScannerOpen, setIsScannerOpen] = useState(false);
               return;
             }
             if (_curSession._niVerified) {
-              const _ok = await _niVerifyAccessToken(_cur.access_token);
-              if (!_ok || (_curSession.id && _ok.id !== _curSession.id)) {
+              const _vr = await _niVerifyAccessTokenEx(_cur.access_token);
+              const _ok = _vr && _vr.user;
+              if (!_ok) {
+                // v78.150: a transport failure while verifying used to be
+                // indistinguishable from "token revoked", so ONE flaky request
+                // (observed during a backend-host rotation) destroyed the
+                // session and bounced a signed-in user back to Sign In. Only a
+                // definitive 401/403 logs the user out; anything else keeps the
+                // session and lets the next tick retry.
+                if (_vr && _vr.rejected) {
+                  _niClearLocalAuthState(true);
+                  setSession(null);
+                }
+                return;
+              }
+              if (_curSession.id && _ok.id !== _curSession.id) {
                 _niClearLocalAuthState(true);
                 setSession(null);
               }

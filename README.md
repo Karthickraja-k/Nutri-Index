@@ -10,18 +10,44 @@ This directory is the store-ready working copy. The original audit tree
 
 | Item | Value |
 |---|---|
-| Version | 78.148 (versionCode 177) |
-| APK (QA build) | `D:\NutriIndex APK Latest\INSTALL-THIS-NutriIndex-v78.148-QA.apk` |
-| APK SHA-256 | `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` |
-| AAB (Play upload) | `D:\NutriIndex APK Latest\QA\v78.148\NutriIndex-v78.148.aab` |
-| AAB SHA-256 | `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` |
+| Version | 78.152 (versionCode 181) |
+| APK (QA build, signed release) | `D:\NutriIndex APK Latest\INSTALL-THIS-NutriIndex-v78.152.apk` |
+| APK SHA-256 | `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01` (5,080,380 B) |
+| AAB (Play upload) | `D:\NutriIndex APK Latest\QA\v78.152\NutriIndex-v78.152.aab` |
+| AAB SHA-256 | `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162` (5,855,394 B) |
+| Signer certificate SHA-256 | `a7ba07138409771e4616a5886636dc5f21b2e614d6160ece20a44239071f5ab6` (same as 78.148 → upgrades in place) |
 | targetSdk | 36 (minSdk 26) |
-| Auth checklist | 9 / 9 PASS - see `CHECKLIST.md` section 20 for the v78.148 device evidence |
+| Acceptance checklist | `NUTRIINDEX_ACCEPTANCE_CHECKLIST.md` section 0 (v78.152 evidence); device evidence in `docs/evidence-v78.152/` |
 
-v78.148 (built 2026-12-08) fixes form validation, guarantees signup never auto-logs-in,
-and purges the admin token on logout. APK 5,076,608 bytes; AAB 5,851,595 bytes.
-This QA APK is baked to a temporary tunnel backend, so it is a test build, not a
-Play submission build. See `NUTRIINDEX_ACCEPTANCE_CHECKLIST.md` for the per-item verdict.
+v78.152 (built 2026-12-16) fixes the connectivity and session-restore defects
+that broke login on v78.148:
+- **v78.150** login-bounce fix — boot restore no longer wipes a verified
+  session; token verification distinguishes a definitive 401/403 from a
+  transient network failure.
+- **v78.151** dead-tunnel failover — HTTP 5xx without `X-Request-Id` is treated
+  as an edge failure from a dead tunnel; the client fails over to the next
+  candidate, forces backend discovery once, and retries. Backend sends
+  `X-Request-Id` on every response.
+- **v78.152** transient restore fallback — if GoTrue is unreachable at launch,
+  the last verified cached session is kept until the next poll re-verifies
+  (a 401/403 still clears everything).
+- Runtime backend discovery (`ni-config/backend-url.json`) keeps the app
+  pointed at the current tunnel while no permanent backend is deployed.
+- QA helper fix: `backend/scripts/reset-quota.js` now resets rows by the
+  server's Asia/Kolkata quota day.
+
+Verified on v78.152 (signed release APK on `emulator-5554` for the release
+flows; debug APK with byte-identical web assets for CDP-instrumented flows):
+non-existent account rejected, wrong password rejected, signup validation,
+signup does not auto-login, explicit login lands on the dashboard, session
+survives relaunch, all tabs and 12 Settings subpages navigate, all 8 scan
+modes reach a result card, manual barcode → Open Food Facts report verified
+against the OFF record, name search returns OFF products, Amazon and Flipkart
+buy buttons open Chrome on `amazon.in` / `flipkart.com`, admin login
+(`admin@nutriindex.app` / `NutriAdmin#2026`) reaches the Admin Portal. This QA
+APK is baked to an ephemeral tunnel backend (discovery-driven), so it is a test
+build, not a Play submission build. See `NUTRIINDEX_ACCEPTANCE_CHECKLIST.md`
+(§0) for the per-item verdict and remaining external blockers.
 
 Historical: v78.134 removed the last shipped copy of the placeholder catalog
 (`dmart-products.json`, 3.04 MB, 9,106 rows) and two unreferenced synthetic seed files
@@ -123,7 +149,12 @@ Full walkthrough: `docs/RENDER-GITHUB-DEPLOY-GUIDE.md`.
 
 ## Status
 
-Authentication and code-side store compliance are complete. Remaining
-blockers are account/console actions (Play Console declarations, closed test,
-products, service-account key) and baking the live `BACKEND_URL` into a rebuilt
-APK, as listed in `CHECKLIST.md`.
+Authentication and code-side store compliance are complete. Verified on the
+v78.152 build: account-gated login (no login without an account, no
+auto-login after signup), session restore, connectivity/failover, all 8 scan
+modes, manual barcode → Open Food Facts, name search → Open Food Facts, tab
+and settings navigation, admin login, and Amazon/Flipkart buy links.
+Remaining blockers are external: a permanent public backend (Render/Railway/
+Fly account), Play Billing production credentials, Play Console declarations
+and closed test, and two unapplied SQL migrations — listed in
+`NUTRIINDEX_ACCEPTANCE_CHECKLIST.md` (§0.9) and `CHECKLIST.md` (§21).

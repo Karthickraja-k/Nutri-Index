@@ -592,6 +592,7 @@ module.exports = {
   tzOffsetMs,
   todayInTz,
   nextMidnightIso,
+  quotaDayRange,
   FREE_DAILY_SCANS,
   FREE_DAILY_AI,
   FREE_TRIAL_DAYS,

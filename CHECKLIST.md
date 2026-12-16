@@ -1,13 +1,15 @@
-# NutriIndex — Release Checklist (current build: v78.148)
+# NutriIndex — Release Checklist (current build: v78.152)
 
 **App:** Nutri Index (`com.nutriindex.app`)
-**Build under test:** `INSTALL-THIS-NutriIndex-v78.148-QA.apk` (`...\QA\v78.148\NutriIndex-v78.148.apk`)
-**Version:** versionCode 177 / versionName 78.148 (targetSdk 36, minSdk 26)
-**APK SHA-256:** `BE56164A7F08294C2DDB8E36026E46D512A2C0FFFA7EF8C622472FD2EF547E28` (5,076,608 bytes)
-**AAB (Play upload) SHA-256:** `5E00E5803446B405363F583996476044E09A55E745BE25136A98198709AA26F2` (5,851,595 bytes)
+**Build under test:** `INSTALL-THIS-NutriIndex-v78.152.apk` (`...\QA\v78.152\NutriIndex-v78.152.apk`)
+**Version:** versionCode 181 / versionName 78.152 (targetSdk 36, minSdk 26)
+**APK SHA-256:** `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01` (5,080,380 bytes)
+**AAB (Play upload) SHA-256:** `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162` (5,855,394 bytes)
+**Embedded `assets/public/app.js` SHA-256 (v78.152):** `AB8684454BD009C32B9C9EA4A4A2D77871EF3F6A707B2EB286C87E24451223B9` (2,661,178 bytes — identical to source)
+**Embedded `assets/public/index.html` SHA-256 (v78.152):** `55633CA8404F6981ACAFDC68C55878BDFF57D4441C072D25535A6392F1466966` (246,007 bytes — identical to source)
 **Embedded `assets/public/app.js` SHA-256 (v78.134 build, historical):** `5E98D8B1C158CD00F262EA31320EE48024C57E54674694E6678DC5E2768E4C5C` (2,614,962 bytes — identical to source)
 **Embedded `assets/public/index.html` SHA-256 (v78.134 build, historical):** `1AD5C6C1391C18979A59F32CD646046CFFB2D3FB4243C45C23131CF1F866F288` (63,298 bytes — identical to source)
-**Date:** 2026-12-08 (v78.148 evidence in section 20; earlier sections retain v78.134 evidence)
+**Date:** 2026-12-16 (v78.152 evidence in section 21; v78.148 evidence in section 20; earlier sections retain v78.134 evidence)
 **Working copy:** `D:\NutriIndex-Project-StoreReady` (original `D:\NutriIndex-Project` untouched)
 
 **Status legend:** `PASS` = executed with evidence. `FAIL` = executed and failed. `BLOCKED` = cannot be verified without an external account/credential/console action. No untested item is marked PASS.
@@ -1018,3 +1020,85 @@ Unchanged from 19.6: permanent backend, Play Billing service account, Razorpay
 live keys, Play Console declarations (Health Apps / Data safety / IARC /
 privacy URL / reviewer access / 12-tester test), quota RPC migration, RLS
 migration, `MIMO_API_KEY`.
+
+---
+
+## 21. v78.152 (16-12-2026) — connectivity/auth fixes + full device verification
+
+### 21.1 Build
+
+| Item | Value |
+|---|---|
+| versionName / versionCode | `78.152` / `181` |
+| Built | 16-12-2026 22:12:44 IST (APK) · 22:25:05 IST (AAB) |
+| APK | `D:\NutriIndex APK Latest\INSTALL-THIS-NutriIndex-v78.152.apk` = `QA\v78.152\NutriIndex-v78.152.apk` — 5,080,380 B, SHA-256 `024A8518AAB07FE08B07C810B6000828D20D79A99E8DB25E53B476C4030E9D01` |
+| AAB | `D:\NutriIndex APK Latest\QA\v78.152\NutriIndex-v78.152.aab` — 5,855,394 B, SHA-256 `2BF2AF04EB99CEFAD8DC2F09635094E9ACCF82D868E35414D1D9A0AE28E16162` |
+| Debug APK (verification build) | `app-debug.apk` — 13,119,156 B, SHA-256 `E894C2C80325BF114B09402B5AB11F016C2EF6E4941F38D7E2F5C59EB3BD0CBD` |
+| Signer cert SHA-256 | `a7ba07138409771e4616a5886636dc5f21b2e614d6160ece20a44239071f5ab6` (same as 78.148 → in-place upgrade) |
+| Embedded assets | `app.js` `AB8684454BD009C32B9C9EA4A4A2D77871EF3F6A707B2EB286C87E24451223B9` (2,661,178 B), `index.html` `55633CA8404F6981ACAFDC68C55878BDFF57D4441C072D25535A6392F1466966` (246,007 B), `capacitor.config.json` `D37290F599CC8A1BE782299A95C77B32198E0349574C13D67DFF945809982575` — all identical to `frontend/www` |
+| Release guard | `ALLOW_QA_TUNNEL=1 node scripts/verify-release-config.js` → `RESULT: PASS` (version 78.152 / 181; ephemeral tunnel `0b04a32fbc4e7448-157-51-105-95.serveousercontent.com`, empty Razorpay key) |
+| Evidence images | `docs/evidence-v78.152/` (release login, settings, admin portal, barcode OFF report, buy links) |
+
+### 21.2 Fixed in this release
+
+| Fix | Where | Evidence |
+|---|---|---|
+| v78.150 login bounce: verified session no longer wiped on boot; `_niVerifyAccessTokenEx` returns `{user, rejected}` (401/403 only) | `frontend/www/app.js` (~10613–10730, ~19540, ~20690) | 135 s login session survived auth poll (`GET /auth/v1/user` 200) |
+| v78.151 dead-tunnel failover: HTTP 5xx without `X-Request-Id` treated as edge 502 → mark host down → next candidate; force discovery once and retry whole chain (`_niRediscovered`); backend adds `X-Request-Id` to every response | `frontend/www/app.js` (~5382–5440), `backend/index.js` (~310–315) | `/api/quota/consume` 200 through fresh tunnel after rotation (previously 502 aborted scan) |
+| v78.152 transient restore: if GoTrue is unreachable at launch (`rejected=false`) keep the cached verified session for the same user until next poll; 401/403 still clears | `frontend/www/app.js` `_niRestoreVerifiedSession` (~10700–10730) | Code + cold launch during tunnel downtime after fix |
+| QA tool: `reset-quota.js` resets today's rows by server quota-day (Asia/Kolkata) using `quotaDayRange` exported from `quota.js` (was UTC date, missed 00:00–05:30 IST rows) | `backend/scripts/reset-quota.js`, `backend/quota.js` | Reset deleted 10 rows then 1 per scan, matching `/api/quota` counter |
+
+### 21.3 Auth flows — v78.152 debug (CDP)
+
+- Non-existent email → `Invalid email or password.`, remains Welcome Back, `sb_session=false`, `nutri_index_session=false`.
+- Existing account `qa149@ni.test` + wrong password → same rejection, no session.
+- Sign Up empty submit → `Name is required`, `Mobile number is required`, `Password is required`.
+- Sign Up valid (`storetest_1797439455102@ni.test`) → returns to Sign In: `Account created. Please sign in with your email and password.` — **no auto-login** (`sb=false`, `local=false`).
+- Login with new account → `Hello, Store Test!`, `sb=true`, `local=true`.
+- Force-stop + relaunch → `Hello, Store Test!`, status `ok`, `sb=true`, `local=true` (session restored).
+
+### 21.4 Navigation
+
+- Debug 78.152: HOME / SEARCH ("Explore", categories, trending searches) / SAVED ("My List") / SETTINGS ("More") render.
+- All 12 Settings subpages render and back-button returns: Blog, Programs, Language, Scoring Methodology, About, Terms & Conditions, Privacy Policy, Refund & Cancellation, Change Password, Feedback, Contact, FAQ.
+- Release 78.152 (ADB uiautomator, no DevTools): bottom tabs SEARCH/SAVED/SETTINGS work; avatar → Profile shows `My Profile · QA User · … · Delete Account · Logout`; Logout returns to clean Welcome Back (`release-settings.png`, `release-login-dashboard.png`).
+
+### 21.5 Scan modes — v78.152 debug (CDP)
+
+| Mode | Chip active | Terminal state | Elapsed |
+|---|---|---|---|
+| Product Pic | 1 exclusive | RESULT_CARD | ~35 s |
+| Barcode (camera) | 1 exclusive | RESULT_CARD | ~35 s |
+| Cosmetics | 1 exclusive | RESULT_CARD | ~36 s |
+| Medicine Scan | 1 exclusive | RESULT_CARD | ~35 s |
+| QR Details | 1 exclusive | RESULT_CARD | ~41 s |
+| Raw Produce | 1 exclusive | RESULT_CARD | ~37 s |
+| Cooked Food | 1 exclusive | RESULT_CARD | ~37 s |
+| Food Plate | 1 exclusive | RESULT_CARD | ~36 s |
+
+No `AI Scan Failed`, no crash. Emulator camera scene has no physical product/barcode, so each camera scan honestly ends at the "Unverified scan" result card (no fabricated data).
+
+### 21.6 Real-data paths (v78.152)
+
+- **Manual barcode → Open Food Facts:** scanner → Enter Barcode → `737628064502` → Go → NIA Analysis Report: "Thai peanut noodle kit includes stir-fry rice noodles & thai peanut seasoning", "Simply Asia, Thai Kitchen", score 28, "385 kcal, sugar 13.5 g, fat 7.7 g, protein 9.6 g, carbs 71.2 g, sodium 0.288 g" (matches direct OFF record: `sugars_100g 13.46`, `sodium_100g 0.288`). Screenshot `debug-barcode-off-report.png`.
+- **Name search:** backend `GET /api/product-search?q=maggi` → 200 `{ok:true, source:"off-search", count:10}` (Maggi Chicken Stock `6221007025122`, Maggie 8pk `8901058823844`, Maggi `0008146801666`). Device 78.152 SEARCH → "maggi" → `19 result(s) for maggi` (Instant Noodles 32, Cup Noodles 28, Maggi 2-Minute Noodles 25, Maggi Masala Oats 55 …).
+- **Backend/DB:** local `/api/health` 200 `{"ok":true,"db":"connected"}`; tunnel `/api/health` 200 same body; discovery object returned live tunnel `https://1b313f2e88de4403-157-51-81-66.serveousercontent.com`.
+
+### 21.7 Buy links (re-verified on v78.152 debug)
+
+- SEARCH → "maggi" → "19 result(s) for maggi" → Instant Noodles product detail → Accept AI consent → "Search Online (Compare)" → buy sheet (Amazon / Flipkart / Blinkit / Zepto, 4 visible "Search Online" buttons).
+- Tapped Amazon row "Search Online" → Chrome opened `amazon.in/s?k=Instant+Noodles+Maggi+buy`, `topResumedActivity=com.android.chrome/ChromeTabbedActivity`, screenshot `docs/evidence-v78.152/buy-amazon-chrome-v78152.png`.
+- Returned to app still on the buy sheet, tapped Flipkart row "Search Online" → Chrome opened `flipkart.com/search?q=Instant%20Noodles%20Maggi`, `topResumedActivity=com.android.chrome/ChromeTabbedActivity`, screenshot `buy-flipkart-chrome-v78152.png`.
+- Earlier v78.150 debug run: Amazon `amazon.in/s?k=Mag...` (`buy-amazon-chrome.png`), Flipkart `flipkart.com/search?...` (`buy-flipkart-chrome.png`).
+- logcat during the flow: no `FATAL EXCEPTION` / `AndroidRuntime` / `Uncaught` / `TypeError`.
+
+### 21.8 Release APK verification + admin login
+
+- Fresh install of signed `NutriIndex-v78.152.apk` → `dumpsys package`: `versionCode=181`, `versionName=78.152`; Welcome Back footer `Build 78.152 · 0b04a32fbc4e7448-157-51-105-95.serveousercontent.com`.
+- ADB UI login `qa149@ni.test` / `QaTest149!` → "Hello, QA User!" dashboard (`release-login-dashboard.png`).
+- Admin `admin@nutriindex.app` / `NutriAdmin#2026` → Admin Portal "System Overview" (`release-admin-portal.png`). (Admin analytics figures are the existing static demo data — noted in acceptance checklist §0.8.)
+- Emulator left with release 78.152 installed.
+
+### 21.9 Still pending (unchanged, external)
+
+Permanent public backend; Play Billing production credentials (`/api/verify-play-purchase` 503); Razorpay live keys (503 fail-closed); Play Console declarations (Health Apps, Data safety, IARC, privacy URL, reviewer access, 12-tester closed test); quota RPC + RLS SQL migrations (system_logs fallback in use); `MIMO_API_KEY`; load test (needs deployment); iOS out of scope.
